@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deux Âmes — Une question par jour</title>
+  <meta name="description" content="Une question par jour pour se découvrir en profondeur, pour les couples." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Cinzel:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js" crossorigin></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue, push, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6S2woG2kwRbLvV79YgzRiMbJ292AAilc",
+      authDomain: "deuxamesv1.firebaseapp.com",
+      databaseURL: "https://deuxamesv1-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "deuxamesv1",
+      storageBucket: "deuxamesv1.firebasestorage.app",
+      messagingSenderId: "149173313174",
+      appId: "1:149173313174:web:585b064271977f6ce66cb7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    window.__firebase = { db, ref, set, onValue, push, get };
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100vh; background: #130720; }
+    body { -webkit-tap-highlight-color: transparent; }
+    textarea::placeholder, input::placeholder { color: rgba(255,255,255,0.2); }
+    button { -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(192,132,252,0.2); border-radius: 3px; }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.6); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.5s ease both; }
+    .fade-up-fast { animation: fadeUp 0.3s ease both; }
+    .slide-in { animation: slideIn 0.25s ease both; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ── QUESTIONS ──────────────────────────────────────────────────────────────
+    const questions = [
+      "Si tu pouvais revivre un souvenir de notre relation, lequel choisirais-tu et pourquoi ?",
+      "Quel est le moment où tu as su que tu tenais vraiment à moi ?",
+      "Quelle est la chose que tu fais quand tu es stressé(e) que l'autre ne sait peut-être pas ?",
+      "Si on pouvait partir n'importe où demain, où irais-tu et pourquoi ?",
+      "Quelle habitude de l'autre t'a surpris(e) en bien depuis qu'on se connaît ?",
+      "Quel rêve d'enfance tu n'as jamais abandonné en secret ?",
+      "Qu'est-ce qui te donne le plus de courage dans la vie en ce moment ?",
+      "Si tu pouvais changer une chose dans notre quotidien, ce serait quoi ?",
+      "C'est quoi, pour toi, un dimanche parfait ?",
+      "Qu'est-ce que tu ne m'as jamais dit parce que tu ne savais pas comment l'exprimer ?",
+      "Quelle est la personne qui t'a le plus influencé(e) dans ta vie, et pourquoi ?",
+      "Si tu devais décrire notre relation avec un film ou une chanson, laquelle tu choisirais ?",
+      "Qu'est-ce que tu voudrais qu'on fasse ensemble qu'on n'a jamais encore essayé ?",
+      "Quelle est la chose dont tu es le plus fier/fière dans ta vie ?",
+      "Dans 10 ans, comment tu nous imagines ?",
+      "Quel est le compliment qui t'a le plus touché(e) dans ta vie ?",
+      "Quelle est ta plus grande peur que tu gardes souvent pour toi ?",
+      "Qu'est-ce qui te fait rire aux larmes, même quand tu essaies de te retenir ?",
+      "C'est quoi la valeur la plus importante pour toi dans une relation ?",
+      "Si tu pouvais m'apprendre une seule chose sur toi que je ne sais pas encore, ce serait quoi ?",
+      "Quel est le souvenir d'enfance que tu chéris le plus ?",
+      "Quand tu te sens seul(e), qu'est-ce qui t'aide le plus à aller mieux ?",
+      "Quelle est la chose que tu aimes le plus faire mais que tu n'as pas assez de temps pour faire ?",
+      "Si tu pouvais vivre dans une autre époque, laquelle choisirais-tu ?",
+      "Qu'est-ce qui te donne envie de te lever le matin en ce moment ?",
+      "Quelle conversation de notre vie t'a le plus marqué(e) ?",
+      "Si tu étais un objet de notre maison, tu serais lequel ? Pourquoi ?",
+      "Quelle est la chose la plus folle que tu aies jamais faite et que tu referais ?",
+      "Qu'est-ce qui te rend irrationnellement heureux/heureuse (même si c'est bête) ?",
+      "Quelle est la leçon de vie que tu retiens le plus de ces dernières années ?",
+      "Qu'est-ce que tu voudrais qu'on fasse plus souvent ensemble ?",
+      "Quelle est la chanson qui te rappelle un moment fort de ta vie ?",
+      "Qu'est-ce qui te manquerait le plus si tu devais tout quitter du jour au lendemain ?",
+      "Quelle est la surprise que quelqu'un t'a faite et que tu n'oublieras jamais ?",
+      "Si tu pouvais écrire une lettre à ton toi d'il y a 10 ans, que lui dirais-tu ?",
+      "Quelle est la chose que tu fais différemment depuis qu'on est ensemble ?",
+      "Qu'est-ce que tu aurais aimé qu'on te dise quand tu étais enfant ?",
+      "Quel est le geste de l'autre qui te touche le plus, même les petits ?",
+      "Si tu avais une journée entière rien que pour toi, comment tu la passerais ?",
+      "Qu'est-ce qui te fait te sentir vraiment compris(e) ?",
+      "Quelle est la chose que tu admires chez moi mais que tu ne dis peut-être pas assez ?",
+      "Quel est ton endroit préféré dans le monde entier et pourquoi ?",
+      "Quelle est la décision de ta vie dont tu es le plus fier/fière ?",
+      "Qu'est-ce que tu fais différemment de tes parents, intentionnellement ?",
+      "Quelle est la chose dont tu as le plus besoin pour te sentir aimé(e) ?",
+      "Si tu pouvais dîner avec une personne (morte ou vivante), qui serait-ce ?",
+      "Quel est le projet ou rêve que tu portes en toi et que tu n'as pas encore lancé ?",
+      "C'est quoi, pour toi, le bonheur au quotidien ?",
+      "Quelle est la chose que tu n'osais pas faire avant et que tu fais maintenant ?",
+      "Si tu devais résumer notre histoire en trois mots, lesquels tu choisirais ?",
+    ];
+
+    // ── THEME ──────────────────────────────────────────────────────────────────
+    const C1 = { main: "#c084fc", soft: "rgba(192,132,252,0.13)", border: "rgba(192,132,252,0.30)" };
+    const C2 = { main: "#f9a8d4", soft: "rgba(249,168,212,0.13)", border: "rgba(249,168,212,0.30)" };
+
+    // ── HELPERS ────────────────────────────────────────────────────────────────
+    function getTodayKey() { return new Date().toISOString().split("T")[0]; }
+    function getDayIndex() {
+      // Day 1 = today's first question, cycling through the list
+      const start = new Date(getTodayKey() + "T00:00:00");
+      const epoch = new Date("2026-04-25T00:00:00");
+      const diff = Math.floor((start - epoch) / 86400000);
+      return ((diff % questions.length) + questions.length) % questions.length;
+    }
+    function formatDateKey(key) {
+      return new Date(key + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }
+    function formatToday() {
+      return new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    }
+    function formatTime(ts) {
+      return new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    }
+    function loadLS(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+    }
+    function saveLS(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+    // ── FIREBASE HELPERS ───────────────────────────────────────────────────────
+    function fb() { return window.__firebase; }
+
+    // ── STARS ──────────────────────────────────────────────────────────────────
+    function Stars() {
+      return (
+        <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
+          {Array.from({ length: 50 }).map((_, i) => (
+            <div key={i} style={{
+              position: "absolute",
+              width: i % 7 === 0 ? "3px" : "2px", height: i % 7 === 0 ? "3px" : "2px",
+              borderRadius: "50%",
+              background: `rgba(255,255,255,${0.1 + (i % 5) * 0.08})`,
+              top: `${(i * 37 + 7) % 100}%`, left: `${(i * 61 + 13) % 100}%`,
+              animation: `twinkle ${2 + (i % 3) * 0.8}s ease-in-out infinite`,
+              animationDelay: `${(i * 0.23) % 3}s`,
+            }} />
+          ))}
+          <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 80% 60% at 80% 10%, rgba(160,80,220,0.10) 0%, transparent 60%)" }} />
+          <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 60% 50% at 10% 90%, rgba(244,114,182,0.08) 0%, transparent 60%)" }} />
+        </div>
+      );
+    }
+
+    // ── SHARED UI ──────────────────────────────────────────────────────────────
+    const cardStyle = {
+      background: "rgba(255,255,255,0.04)",
+      border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "28px",
+      padding: "clamp(24px,5vw,44px) clamp(20px,5vw,38px)",
+      backdropFilter: "blur(24px)",
+      WebkitBackdropFilter: "blur(24px)",
+      boxShadow: "0 8px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07)",
+    };
+
+    function GradLine({ reverse }) {
+      return <div style={{
+        height: "2px",
+        background: reverse
+          ? "linear-gradient(90deg,transparent,#f9a8d4 30%,#c084fc 70%,transparent)"
+          : "linear-gradient(90deg,transparent,#c084fc 30%,#f9a8d4 70%,transparent)",
+        borderRadius: "2px", marginTop: reverse ? "2px" : 0, marginBottom: reverse ? 0 : "2px",
+      }} />;
+    }
+
+    function Badge({ text }) {
+      return (
+        <div style={{ textAlign: "center", marginBottom: "26px" }}>
+          <span style={{ display: "inline-block", padding: "5px 18px", borderRadius: "100px", background: "rgba(192,132,252,0.11)", border: "1px solid rgba(192,132,252,0.25)", fontSize: "11px", letterSpacing: "2.5px", color: C1.main, textTransform: "uppercase", fontFamily: "'Cinzel', serif" }}>
+            {text}
+          </span>
+        </div>
+      );
+    }
+
+    function GhostBtn({ children, onClick, active, style: s = {} }) {
+      return (
+        <button onClick={onClick} style={{
+          background: active ? "rgba(192,132,252,0.15)" : "rgba(255,255,255,0.05)",
+          border: `1px solid ${active ? C1.border : "rgba(255,255,255,0.1)"}`,
+          borderRadius: "100px", padding: "9px 22px",
+          color: active ? C1.main : "rgba(255,255,255,0.45)",
+          fontSize: "13px", fontFamily: "'Cormorant Garamond', Georgia, serif",
+          cursor: "pointer", transition: "all 0.2s", ...s,
+        }}>{children}</button>
+      );
+    }
+
+    function GradBtn({ children, onClick, disabled, grad, style: s = {} }) {
+      return (
+        <button onClick={onClick} disabled={disabled} style={{
+          width: "100%", padding: "15px",
+          background: disabled ? "rgba(255,255,255,0.07)" : `linear-gradient(135deg, ${grad || "#c084fc, #f472b6"})`,
+          border: "none", borderRadius: "100px",
+          color: disabled ? "rgba(255,255,255,0.25)" : "#fff",
+          fontSize: "15px", fontFamily: "'Cormorant Garamond', Georgia, serif",
+          letterSpacing: "1px", cursor: disabled ? "default" : "pointer",
+          boxShadow: disabled ? "none" : "0 4px 24px rgba(192,132,252,0.3)",
+          transition: "all 0.2s", ...s,
+        }}>{children}</button>
+      );
+    }
+
+    function Pill({ name, color }) {
+      return (
+        <span style={{ padding: "4px 14px", borderRadius: "100px", background: color.soft, border: `1px solid ${color.border}`, color: color.main, fontSize: "13px", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+          {name}
+        </span>
+      );
+    }
+
+    function Spinner() {
+      return (
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: "40px 0" }}>
+          <div style={{ width: "32px", height: "32px", borderRadius: "50%", border: "2px solid rgba(192,132,252,0.2)", borderTopColor: C1.main, animation: "spin 0.8s linear infinite" }} />
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      );
+    }
+
+    // ── SETUP ──────────────────────────────────────────────────────────────────
+    function Setup({ onSave }) {
+      const [n1, setN1] = useState("");
+      const [n2, setN2] = useState("");
+      const [loading, setLoading] = useState(false);
+      const ok = n1.trim() && n2.trim();
+
+      const handleSave = async () => {
+        if (!ok) return;
+        setLoading(true);
+        try {
+          const { db, ref, set } = fb();
+          await set(ref(db, "names"), { p1: n1.trim(), p2: n2.trim() });
+          onSave(n1.trim(), n2.trim());
+        } catch (e) {
+          alert("Erreur de connexion Firebase. Vérifiez votre config.");
+        }
+        setLoading(false);
+      };
+
+      const inp = (val, set, c) => (
+        <input value={val} onChange={e => set(e.target.value)} maxLength={20} placeholder="Votre prénom…" style={{
+          width: "100%", background: "rgba(255,255,255,0.05)", border: `1px solid ${c.border}`,
+          borderRadius: "14px", padding: "13px 18px", color: "#fff", fontSize: "16px",
+          fontFamily: "'Cormorant Garamond', Georgia, serif", outline: "none",
+        }} />
+      );
+
+      return (
+        <div className="fade-up" style={{ maxWidth: "420px", width: "100%", zIndex: 1 }}>
+          <div style={{ textAlign: "center", marginBottom: "40px" }}>
+            <div style={{ fontSize: "52px", marginBottom: "16px", filter: "drop-shadow(0 0 20px rgba(249,168,212,0.4))" }}>💌</div>
+            <h1 style={{ color: "#fff", margin: "0 0 10px", fontSize: "clamp(20px,5vw,26px)", fontWeight: 300, fontStyle: "italic", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+              Bienvenue dans Deux Âmes
+            </h1>
+            <p style={{ color: "rgba(255,255,255,0.38)", fontSize: "14px", fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: "italic" }}>
+              Commencez par vous présenter
+            </p>
+          </div>
+          <div style={cardStyle}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "20px", marginBottom: "26px" }}>
+              <div>
+                <label style={{ display: "block", color: C1.main, fontSize: "11px", letterSpacing: "3px", textTransform: "uppercase", marginBottom: "10px", fontFamily: "'Cinzel', serif" }}>✦ Personne 1</label>
+                {inp(n1, setN1, C1)}
+              </div>
+              <div>
+                <label style={{ display: "block", color: C2.main, fontSize: "11px", letterSpacing: "3px", textTransform: "uppercase", marginBottom: "10px", fontFamily: "'Cinzel', serif" }}>✦ Personne 2</label>
+                {inp(n2, setN2, C2)}
+              </div>
+            </div>
+            <GradBtn onClick={handleSave} disabled={!ok || loading}>
+              {loading ? "Connexion…" : "Commencer notre aventure ✨"}
+            </GradBtn>
+          </div>
+        </div>
+      );
+    }
+
+    // ── TODAY CARD ─────────────────────────────────────────────────────────────
+    function TodayCard({ names, qIdx, onTab }) {
+      const [revealed, setRevealed] = useState(false);
+      const [who, setWho] = useState(null);
+      const [draft, setDraft] = useState("");
+      const [answers, setAnswers] = useState([null, null]);
+      const todayKey = getTodayKey();
+      const question = questions[qIdx];
+
+      // Listen to today's answers in real-time
+      useEffect(() => {
+        const { db, ref, onValue } = fb();
+        const r = ref(db, `answers/${todayKey}`);
+        const unsub = onValue(r, snap => {
+          const data = snap.val();
+          if (data) setAnswers([data.p1 || null, data.p2 || null]);
+          else setAnswers([null, null]);
+        });
+        return () => unsub();
+      }, [todayKey]);
+
+      const answered = [!!answers[0], !!answers[1]];
+      const both = answered[0] && answered[1];
+
+      const handleSave = async () => {
+        if (!draft.trim() || who === null) return;
+        const { db, ref, set } = fb();
+        const field = who === 0 ? "p1" : "p2";
+        await set(ref(db, `answers/${todayKey}/${field}`), draft.trim());
+        // Also save question text for history
+        await set(ref(db, `answers/${todayKey}/question`), question);
+        setDraft(""); setWho(null);
+      };
+
+      return (
+        <div style={{ maxWidth: "580px", width: "100%", zIndex: 1 }}>
+          <GradLine />
+          <div style={cardStyle}>
+            <Badge text={`Question du jour  #${qIdx + 1}`} />
+
+            {!revealed ? (
+              <div className="fade-up" style={{ textAlign: "center" }}>
+                <div style={{ fontSize: "50px", marginBottom: "16px", filter: "drop-shadow(0 0 16px rgba(249,168,212,0.35))" }}>💌</div>
+                <p style={{ color: "rgba(255,255,255,0.45)", fontSize: "16px", lineHeight: "1.8", marginBottom: "28px", fontStyle: "italic" }}>
+                  Une question vous attend aujourd'hui.<br />Êtes-vous prêts à vous découvrir un peu plus ?
+                </p>
+                <div style={{ display: "flex", justifyContent: "center" }}>
+                  <GradBtn onClick={() => setRevealed(true)} style={{ width: "auto", padding: "13px 32px" }}>
+                    Révéler la question ✨
+                  </GradBtn>
+                </div>
+              </div>
+            ) : (
+              <div className="fade-up">
+                <div style={{ fontSize: "70px", lineHeight: 1, color: "rgba(192,132,252,0.14)", marginBottom: "-16px", marginLeft: "-4px", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>"</div>
+                <p style={{ color: "rgba(255,255,255,0.92)", fontSize: "clamp(17px,3vw,21px)", lineHeight: "1.78", textAlign: "center", fontStyle: "italic", margin: "0 0 26px", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+                  {question}
+                </p>
+                <div style={{ height: "1px", background: "linear-gradient(90deg,transparent,rgba(255,255,255,0.07),transparent)", margin: "0 0 24px" }} />
+
+                {both ? (
+                  <div className="fade-up">
+                    <p style={{ textAlign: "center", color: "rgba(255,255,255,0.28)", fontSize: "11px", letterSpacing: "3px", textTransform: "uppercase", marginBottom: "18px", fontFamily: "'Cinzel', serif" }}>✦ Vos réponses ✦</p>
+                    <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+                      {[0, 1].map(i => (
+                        <div key={i} style={{ flex: "1 1 150px", background: i === 0 ? C1.soft : C2.soft, border: `1px solid ${i === 0 ? C1.border : C2.border}`, borderRadius: "18px", padding: "18px 16px" }}>
+                          <div style={{ color: i === 0 ? C1.main : C2.main, fontSize: "10px", letterSpacing: "2px", textTransform: "uppercase", marginBottom: "10px", fontFamily: "'Cinzel', serif" }}>{names[i]}</div>
+                          <p style={{ color: "rgba(255,255,255,0.82)", fontSize: "15px", lineHeight: "1.65", margin: 0, fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{answers[i]}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : who !== null ? (
+                  <div className="fade-up-fast">
+                    <p style={{ color: who === 0 ? C1.main : C2.main, fontSize: "11px", letterSpacing: "2px", textTransform: "uppercase", marginBottom: "12px", fontFamily: "'Cinzel', serif" }}>
+                      {names[who]} répond…
+                    </p>
+                    <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={5} placeholder="Écrivez votre réponse ici…" style={{
+                      width: "100%", background: "rgba(255,255,255,0.04)",
+                      border: `1px solid ${who === 0 ? C1.border : C2.border}`,
+                      borderRadius: "16px", padding: "14px 16px", color: "#fff", fontSize: "16px",
+                      fontFamily: "'Cormorant Garamond', Georgia, serif", resize: "none", outline: "none", lineHeight: "1.65",
+                    }} />
+                    <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
+                      <GhostBtn onClick={() => { setWho(null); setDraft(""); }} style={{ flex: 1 }}>Annuler</GhostBtn>
+                      <button onClick={handleSave} disabled={!draft.trim()} style={{
+                        flex: 2, padding: "11px",
+                        background: draft.trim() ? `linear-gradient(135deg, ${who === 0 ? "#c084fc, #a855f7" : "#f9a8d4, #ec4899"})` : "rgba(255,255,255,0.06)",
+                        border: "none", borderRadius: "100px",
+                        color: draft.trim() ? "#fff" : "rgba(255,255,255,0.25)",
+                        fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "14px",
+                        cursor: draft.trim() ? "pointer" : "default",
+                      }}>Sauvegarder ✓</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <p style={{ textAlign: "center", color: "rgba(255,255,255,0.28)", fontSize: "11px", letterSpacing: "3px", textTransform: "uppercase", marginBottom: "16px", fontFamily: "'Cinzel', serif" }}>Qui répond ?</p>
+                    <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
+                      {[0, 1].map(i => (
+                        <button key={i} onClick={() => !answered[i] && setWho(i)} disabled={answered[i]} style={{
+                          flex: "1 1 130px", padding: "14px 20px",
+                          background: answered[i] ? "rgba(255,255,255,0.03)" : (i === 0 ? C1.soft : C2.soft),
+                          border: `1px solid ${answered[i] ? "rgba(255,255,255,0.07)" : (i === 0 ? C1.border : C2.border)}`,
+                          borderRadius: "16px", color: answered[i] ? "rgba(255,255,255,0.22)" : "#fff",
+                          fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: "16px",
+                          cursor: answered[i] ? "default" : "pointer", transition: "all 0.2s",
+                        }}>
+                          {answered[i] ? "✓ " : ""}{names[i]}
+                          {answered[i] && <span style={{ display: "block", fontSize: "11px", color: "rgba(255,255,255,0.2)", marginTop: "4px" }}>Répondu !</span>}
+                        </button>
+                      ))}
+                    </div>
+                    {(answered[0] || answered[1]) && !both && (
+                      <p style={{ textAlign: "center", color: "rgba(255,255,255,0.26)", fontSize: "14px", marginTop: "16px", fontStyle: "italic", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+                        En attente de {names[answered[0] ? 1 : 0]}…
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <GradLine reverse />
+
+          <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "24px", flexWrap: "wrap" }}>
+            <GhostBtn onClick={() => onTab("history")}>📖 Historique</GhostBtn>
+            <GhostBtn onClick={() => onTab("chat")}>💬 Chat</GhostBtn>
+            <GhostBtn onClick={() => onTab("settings")}>⚙️ Prénoms</GhostBtn>
+          </div>
+        </div>
+      );
+    }
+
+    // ── CHAT ───────────────────────────────────────────────────────────────────
+    function Chat({ names, onBack }) {
+      const [messages, setMessages] = useState([]);
+      const [who, setWho] = useState(() => loadLS("deuxames_who", null));
+      const [draft, setDraft] = useState("");
+      const [loading, setLoading] = useState(true);
+      const bottomRef = useRef(null);
+
+      useEffect(() => {
+        const { db, ref, onValue } = fb();
+        const r = ref(db, "chat");
+        const unsub = onValue(r, snap => {
+          const data = snap.val();
+          if (data) {
+            const msgs = Object.entries(data).map(([k, v]) => ({ id: k, ...v })).sort((a, b) => a.ts - b.ts);
+            setMessages(msgs);
+          } else setMessages([]);
+          setLoading(false);
+        });
+        return () => unsub();
+      }, []);
+
+      useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, [messages]);
+
+      const handleSend = async () => {
+        if (!draft.trim() || who === null) return;
+        const { db, ref, push, set } = fb();
+        const r = ref(db, "chat");
+        await push(r, { text: draft.trim(), sender: who, ts: Date.now() });
+        setDraft("");
+      };
+
+      const handleKeyDown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
+      };
+
+      const selectWho = (i) => { setWho(i); saveLS("deuxames_who", i); };
+
+      return (
+        <div className="fade-up" style={{ maxWidth: "580px", width: "100%", zIndex: 1, display: "flex", flexDirection: "column", height: "calc(100vh - 160px)", minHeight: "400px" }}>
+          {/* Header */}
+          <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "16px" }}>
+            <button onClick={onBack} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.38)", fontSize: "24px", cursor: "pointer", padding: 0, lineHeight: 1 }}>←</button>
+            <h2 style={{ color: "#fff", margin: 0, fontSize: "20px", fontWeight: 300, fontStyle: "italic", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>Chat partagé</h2>
+            {/* Who am I selector */}
+            <div style={{ marginLeft: "auto", display: "flex", gap: "8px" }}>
+              {[0, 1].map(i => (
+                <button key={i} onClick={() => selectWho(i)} style={{
+                  padding: "5px 12px", borderRadius: "100px", border: `1px solid ${who === i ? (i === 0 ? C1.border : C2.border) : "rgba(255,255,255,0.1)"}`,
+                  background: who === i ? (i === 0 ? C1.soft : C2.soft) : "transparent",
+                  color: who === i ? (i === 0 ? C1.main : C2.main) : "rgba(255,255,255,0.35)",
+                  fontSize: "12px", fontFamily: "'Cormorant Garamond', Georgia, serif", cursor: "pointer",
+                }}>{names[i]}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px", padding: "16px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "20px", marginBottom: "12px" }}>
+            {loading ? <Spinner /> : messages.length === 0 ? (
+              <div style={{ textAlign: "center", color: "rgba(255,255,255,0.25)", fontSize: "15px", margin: "auto", fontStyle: "italic", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+                Commencez à vous écrire… 💌
+              </div>
+            ) : messages.map(msg => {
+              const isMe = msg.sender === who;
+              const c = msg.sender === 0 ? C1 : C2;
+              return (
+                <div key={msg.id} className="slide-in" style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
+                  <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.25)", marginBottom: "4px", fontFamily: "'Cinzel', serif", letterSpacing: "1px" }}>
+                    {names[msg.sender]} · {formatTime(msg.ts)}
+                  </div>
+                  <div style={{
+                    maxWidth: "75%", padding: "11px 16px",
+                    background: isMe ? `linear-gradient(135deg, ${msg.sender === 0 ? "rgba(192,132,252,0.25), rgba(168,85,247,0.2)" : "rgba(249,168,212,0.25), rgba(236,72,153,0.2)"})` : "rgba(255,255,255,0.06)",
+                    border: `1px solid ${isMe ? c.border : "rgba(255,255,255,0.08)"}`,
+                    borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
+                    color: "rgba(255,255,255,0.88)", fontSize: "15px",
+                    lineHeight: "1.55", fontFamily: "'Cormorant Garamond', Georgia, serif",
+                    wordBreak: "break-word",
+                  }}>{msg.text}</div>
+                </div>
+              );
+            })}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Input */}
+          {who === null ? (
+            <div style={{ textAlign: "center", color: "rgba(255,255,255,0.35)", fontSize: "14px", fontStyle: "italic", fontFamily: "'Cormorant Garamond', Georgia, serif", padding: "12px" }}>
+              Choisissez qui vous êtes en haut pour écrire ↑
+            </div>
+          ) : (
+            <div style={{ display: "flex", gap: "10px" }}>
+              <textarea value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={handleKeyDown} rows={2} placeholder="Écrivez un message… (Entrée pour envoyer)" style={{
+                flex: 1, background: "rgba(255,255,255,0.05)",
+                border: `1px solid ${who === 0 ? C1.border : C2.border}`,
+                borderRadius: "16px", padding: "12px 16px", color: "#fff", fontSize: "15px",
+                fontFamily: "'Cormorant Garamond', Georgia, serif", resize: "none", outline: "none", lineHeight: "1.5",
+              }} />
+              <button onClick={handleSend} disabled={!draft.trim()} style={{
+                width: "50px", height: "50px", borderRadius: "50%", border: "none",
+                background: draft.trim() ? `linear-gradient(135deg, ${who === 0 ? "#c084fc, #a855f7" : "#f9a8d4, #ec4899"})` : "rgba(255,255,255,0.06)",
+                color: draft.trim() ? "#fff" : "rgba(255,255,255,0.2)", fontSize: "20px",
+                cursor: draft.trim() ? "pointer" : "default", alignSelf: "flex-end",
+                boxShadow: draft.trim() ? "0 4px 16px rgba(192,132,252,0.3)" : "none",
+                transition: "all 0.2s", flexShrink: 0,
+              }}>↑</button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ── HISTORY ────────────────────────────────────────────────────────────────
+    function History({ names, onBack }) {
+      const [entries, setEntries] = useState(null);
+
+      useEffect(() => {
+        const { db, ref, onValue } = fb();
+        const r = ref(db, "answers");
+        const unsub = onValue(r, snap => {
+          const data = snap.val() || {};
+          const sorted = Object.entries(data).sort((a, b) => b[0].localeCompare(a[0]));
+          setEntries(sorted);
+        });
+        return () => unsub();
+      }, []);
+
+      return (
+        <div className="fade-up" style={{ maxWidth: "580px", width: "100%", zIndex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "28px" }}>
+            <button onClick={onBack} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.38)", fontSize: "24px", cursor: "pointer", padding: 0, lineHeight: 1 }}>←</button>
+            <h2 style={{ color: "#fff", margin: 0, fontSize: "22px", fontWeight: 300, fontStyle: "italic", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>Vos échanges</h2>
+          </div>
+          {entries === null ? <Spinner /> : entries.length === 0 ? (
+            <div style={{ textAlign: "center", color: "rgba(255,255,255,0.26)", fontSize: "16px", padding: "70px 0", fontStyle: "italic", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+              Aucune réponse enregistrée pour l'instant…
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              {entries.map(([dateKey, entry]) => (
+                <div key={dateKey} style={{ ...cardStyle, padding: "22px 22px 18px" }}>
+                  <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.26)", letterSpacing: "2px", textTransform: "uppercase", marginBottom: "12px", fontFamily: "'Cinzel', serif" }}>
+                    {formatDateKey(dateKey)}
+                  </div>
+                  {entry.question && (
+                    <p style={{ color: "rgba(255,255,255,0.58)", fontSize: "15px", fontStyle: "italic", lineHeight: "1.65", margin: "0 0 16px", borderLeft: "2px solid rgba(192,132,252,0.25)", paddingLeft: "14px", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+                      {entry.question}
+                    </p>
+                  )}
+                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                    {[["p1", 0], ["p2", 1]].map(([field, i]) => entry[field] ? (
+                      <div key={i} style={{ flex: "1 1 140px", background: i === 0 ? C1.soft : C2.soft, border: `1px solid ${i === 0 ? C1.border : C2.border}`, borderRadius: "14px", padding: "13px 14px" }}>
+                        <div style={{ color: i === 0 ? C1.main : C2.main, fontSize: "10px", letterSpacing: "1.5px", textTransform: "uppercase", marginBottom: "7px", fontFamily: "'Cinzel', serif" }}>{names[i]}</div>
+                        <p style={{ color: "rgba(255,255,255,0.78)", fontSize: "14px", lineHeight: "1.6", margin: 0, fontFamily: "'Cormorant Garamond', Georgia, serif" }}>{entry[field]}</p>
+                      </div>
+                    ) : null)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ── SETTINGS ───────────────────────────────────────────────────────────────
+    function Settings({ names, onSave, onBack }) {
+      const [n1, setN1] = useState(names[0]);
+      const [n2, setN2] = useState(names[1]);
+      const [loading, setLoading] = useState(false);
+      const ok = n1.trim() && n2.trim();
+
+      const handleSave = async () => {
+        if (!ok) return;
+        setLoading(true);
+        const { db, ref, set } = fb();
+        await set(ref(db, "names"), { p1: n1.trim(), p2: n2.trim() });
+        onSave(n1.trim(), n2.trim());
+        setLoading(false);
+      };
+
+      return (
+        <div className="fade-up" style={{ maxWidth: "400px", width: "100%", zIndex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "30px" }}>
+            <button onClick={onBack} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.38)", fontSize: "24px", cursor: "pointer", padding: 0, lineHeight: 1 }}>←</button>
+            <h2 style={{ color: "#fff", margin: 0, fontSize: "22px", fontWeight: 300, fontStyle: "italic", fontFamily: "'Cormorant Garamond', Georgia, serif" }}>Modifier les prénoms</h2>
+          </div>
+          <div style={cardStyle}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "20px", marginBottom: "24px" }}>
+              {[{ val: n1, set: setN1, c: C1, lbl: "Personne 1" }, { val: n2, set: setN2, c: C2, lbl: "Personne 2" }].map(({ val, set, c, lbl }, i) => (
+                <div key={i}>
+                  <label style={{ display: "block", color: c.main, fontSize: "11px", letterSpacing: "3px", textTransform: "uppercase", marginBottom: "10px", fontFamily: "'Cinzel', serif" }}>✦ {lbl}</label>
+                  <input value={val} onChange={e => set(e.target.value)} maxLength={20} style={{ width: "100%", background: "rgba(255,255,255,0.05)", border: `1px solid ${c.border}`, borderRadius: "14px", padding: "13px 18px", color: "#fff", fontSize: "16px", fontFamily: "'Cormorant Garamond', Georgia, serif", outline: "none" }} />
+                </div>
+              ))}
+            </div>
+            <GradBtn onClick={handleSave} disabled={!ok || loading}>{loading ? "Enregistrement…" : "Enregistrer ✓"}</GradBtn>
+          </div>
+        </div>
+      );
+    }
+
+    // ── ROOT ───────────────────────────────────────────────────────────────────
+    function App() {
+      const [names, setNames] = useState(null);
+      const [tab, setTab] = useState("today");
+      const [fbReady, setFbReady] = useState(false);
+      const qIdx = getDayIndex();
+
+      // Wait for Firebase to load, then fetch names
+      useEffect(() => {
+        const interval = setInterval(() => {
+          if (window.__firebase) {
+            clearInterval(interval);
+            setFbReady(true);
+            const { db, ref, onValue } = window.__firebase;
+            onValue(ref(db, "names"), snap => {
+              const data = snap.val();
+              if (data?.p1 && data?.p2) setNames([data.p1, data.p2]);
+              else setNames(null);
+            });
+          }
+        }, 100);
+        return () => clearInterval(interval);
+      }, []);
+
+      const saveNames = (n1, n2) => { setNames([n1, n2]); setTab("today"); };
+
+      if (!fbReady) return (
+        <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(160deg, #130720 0%, #1e0d38 45%, #130720 100%)" }}>
+          <Stars />
+          <div style={{ zIndex: 1, textAlign: "center" }}>
+            <div style={{ fontSize: "13px", letterSpacing: "5px", color: C1.main, textTransform: "uppercase", fontFamily: "'Cinzel', serif", marginBottom: "24px" }}>✦ Deux Âmes ✦</div>
+            <Spinner />
+          </div>
+        </div>
+      );
+
+      return (
+        <div style={{
+          minHeight: "100vh",
+          background: "linear-gradient(160deg, #130720 0%, #1e0d38 45%, #130720 100%)",
+          display: "flex", flexDirection: "column", alignItems: "center",
+          fontFamily: "'Cormorant Garamond', Georgia, serif",
+          padding: "clamp(20px,5vw,40px) 16px 60px",
+          position: "relative", overflowX: "hidden",
+        }}>
+          <Stars />
+
+          <header style={{ textAlign: "center", marginBottom: "clamp(20px,4vw,36px)", zIndex: 1 }}>
+            <button onClick={() => names && setTab("today")} style={{ background: "none", border: "none", cursor: names ? "pointer" : "default", padding: 0 }}>
+              <div style={{ fontSize: "clamp(11px,2.5vw,13px)", letterSpacing: "5px", color: C1.main, textTransform: "uppercase", fontFamily: "'Cinzel', serif", marginBottom: "6px" }}>
+                ✦ Deux Âmes ✦
+              </div>
+            </button>
+            {names && tab === "today" && (
+              <>
+                <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.3)", letterSpacing: "1px", marginBottom: "12px" }}>{formatToday()}</div>
+                <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "10px" }}>
+                  <Pill name={names[0]} color={C1} />
+                  <span style={{ color: "rgba(255,255,255,0.15)", fontSize: "14px" }}>×</span>
+                  <Pill name={names[1]} color={C2} />
+                </div>
+              </>
+            )}
+          </header>
+
+          {!names
+            ? <Setup onSave={saveNames} />
+            : tab === "history" ? <History names={names} onBack={() => setTab("today")} />
+            : tab === "chat"    ? <Chat names={names} onBack={() => setTab("today")} />
+            : tab === "settings"? <Settings names={names} onSave={saveNames} onBack={() => setTab("today")} />
+            : <TodayCard names={names} qIdx={qIdx} onTab={setTab} />
+          }
+
+          {names && tab === "today" && (
+            <div style={{ marginTop: "30px", textAlign: "center", zIndex: 1 }}>
+              <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.18)", letterSpacing: "2px", marginBottom: "8px", fontFamily: "'Cinzel', serif" }}>
+                {qIdx + 1} / {questions.length}
+              </div>
+              <div style={{ width: "160px", height: "3px", background: "rgba(255,255,255,0.06)", borderRadius: "2px", overflow: "hidden", margin: "0 auto" }}>
+                <div style={{ height: "100%", width: `${((qIdx + 1) / questions.length) * 100}%`, background: "linear-gradient(90deg,#c084fc,#f9a8d4)", borderRadius: "2px" }} />
+              </div>
+              <p style={{ marginTop: "14px", fontSize: "12px", color: "rgba(255,255,255,0.14)" }}>Une nouvelle question chaque jour à minuit ✦</p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
